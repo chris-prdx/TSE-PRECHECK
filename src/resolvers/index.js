@@ -10,7 +10,14 @@ resolver.define('postComment', async ({ payload }) => {
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: comment }),
+      body: JSON.stringify({
+        body: comment,
+        // On Jira Service Management projects this makes the comment an
+        // INTERNAL note (visible to agents only), so customers never see the
+        // intake results. On non-JSM projects Jira just stores the property
+        // and the comment behaves like any other comment.
+        properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+      }),
     }
   );
   if (!response.ok) {
@@ -40,7 +47,6 @@ resolver.define('updateLabels', async ({ payload }) => {
     }
   );
   if (!response.ok) {
-    const body = await response.text();
     throw new Error(`Failed to update labels: ${response.status}`);
   }
   return { ok: true };
