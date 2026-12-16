@@ -4,6 +4,7 @@ import ForgeReconciler, {
   Text,
   Button,
   SectionMessage,
+  AdfRenderer,
   List,
   ListItem,
   useProductContext,
@@ -19,12 +20,18 @@ import { validateSections } from './lib/validate';
 import { buildComment, pushComment } from './lib/comment';
 import { RUN_LABELS, applyRunLabel } from './lib/label';
 
+// Testing flag. While true, the check does not post a comment to the ticket;
+// instead the comment it would have posted is rendered in the panel so you can review it.
+// (Run-outcome labels are still applied either way.)
+const PREVIEW_ONLY = true;
+
 const App = () => {
   const context = useProductContext();
   const issueKey = context?.extension?.issue?.key; // pulls the context from the issue view.
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState('idle');
   const [errorMessage, setErrorMessage] = useState(null);
+  const [commentPreview, setCommentPreview] = useState(null);
 
   const runValidation = async () => {
     if (!issueKey) {
@@ -35,6 +42,7 @@ const App = () => {
 
     setStatus('running');
     setErrorMessage(null);
+    setCommentPreview(null);
 
     try {
       // 1) Fetch the issue.
@@ -60,7 +68,11 @@ const App = () => {
 
       // 3) Build and post the results comment back onto the ticket.
       const comment = buildComment({ errors, warnings });
-      await pushComment(comment, issueKey);
+      if (PREVIEW_ONLY) {
+        setCommentPreview(comment);
+      } else {
+        await pushComment(comment, issueKey);
+      }
 
       // 4) Label the issue to record that the app ran to completion. 
       await applyRunLabel(issueKey, RUN_LABELS.SUCCESS);
@@ -69,7 +81,7 @@ const App = () => {
       setStatus('done');
     } catch (err) {
       setStatus('error');
-      setErrorMessage(err.message || 'Something went wrong running the check.');
+      setErrorMessage(err.message || 'Something went wrong running the triage.');
       if (issueKey) {
         try {
           await applyRunLabel(issueKey, RUN_LABELS.FAILED);
@@ -86,11 +98,11 @@ const App = () => {
         appearance="primary"
         isDisabled={status === 'running'}
       >
-        {status === 'running' ? 'Running…' : 'Run Intake Check'}
+        {status === 'running' ? 'Running…' : 'Triage Ticket'}
       </Button>
 
       {status === 'error' && (
-        <SectionMessage title="Intake check failed" appearance="error">
+        <SectionMessage title="Triage failed" appearance="error">
           <Text>{errorMessage}</Text>
         </SectionMessage>
       )}
@@ -98,9 +110,16 @@ const App = () => {
       {status === 'done' && result && result.errors.length === 0 && (
         <SectionMessage title="No blockers found" appearance="success">
           <Text>
-            Required info is present. A summary comment has been added to the
-            ticket.
+        {PREVIEW_ONLY
+              ? 'Required info is present. Preview mode is on, so no comment was posted.'
+              : 'Required info is present. A summary comment has been added to the ticket.'}
           </Text>
+        </SectionMessage>
+      )}
+
+      {status === 'done' && commentPreview && (
+        <SectionMessage title="Preview: comment not posted" appearance="discovery">
+          <AdfRenderer document={commentPreview} />
         </SectionMessage>
       )}
 
