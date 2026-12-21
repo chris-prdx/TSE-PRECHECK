@@ -17,7 +17,8 @@ export default {
     'Steps to Reproduce',
     'Expected Result',
     'Actual Result',
-    'Related Links',
+    // Related Links is not required: validate.js gives a recommendation
+    // when it is blank, and accepts either a URL or a written note.
     'Was this ever working before in this account',
   ],
 
@@ -33,8 +34,5 @@ export default {
     },
   ],
 
-  // The "Related Links must contain a URL" check lives in validate.js, which
-  // only runs it when the section is filled in, so a blank section reports
-  // one blocker instead of two.
   rules: [],
 };

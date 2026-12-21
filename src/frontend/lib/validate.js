@@ -8,11 +8,6 @@ function isBlank(val) {
   return emptyTokens.has(s.toLowerCase());
 }
 
-function extractUrls(text) {
-  const matches = String(text || '').match(/https?:\/\/\S+/g);
-  return matches ? matches.map(m => m.replace(/[),.]+$/, '')) : [];
-}
-
 // True when the steps are written as more than one step, in any of the
 // formats TSEs use:
 //   numbered   "1. Open", "1.Open", "1) Open"
@@ -67,12 +62,11 @@ export function validateSections(sections, template) {
     if (!ok) warnings.push(rule.message || 'Warning rule triggered');
   }
 
-  // 5) URL validation or common checks
-  if (!isBlank(sections['Related Links'])) {
-    const urls = extractUrls(sections['Related Links']);
-    if (!urls.length) {
-      errors.push('Related Links must contain at least one valid URL');
-    }
+  // 5) Related Links: a URL or a written note (for example "video attached",
+  //    or candidate names) both count. Blank, or only "n/a", is a
+  //    recommendation, never a blocker.
+  if (isBlank(sections['Related Links'])) {
+    warnings.push('Related Links is empty. Add a link (candidate, CEM, SF case) or a note on where to find the example');
   }
 
   // Steps don't look like separate steps
