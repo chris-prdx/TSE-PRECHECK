@@ -61,7 +61,8 @@ export function validateSections(sections, template) {
 
   // Steps have no numbering
   if (!isBlank(sections['Steps to Reproduce'])) {
-    const hasNumberedStep = /^\s*\d+\.\s+/m.test(sections['Steps to Reproduce']);
+    // Accepts "1. Step", "1.Step" and "1) Step".
+    const hasNumberedStep = /^\s*\d+[.)]\s*\S/m.test(sections['Steps to Reproduce']);
     if (!hasNumberedStep) warnings.push('Steps to Reproduce does not appear to include numbered steps');
   }
 

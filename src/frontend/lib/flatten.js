@@ -8,7 +8,24 @@ export function flattenAdf(nodes) {
 
     switch (node.type) {
       case 'text': {
-        append(node.text || '');
+        const text = node.text || '';
+        append(text);
+        // A hyperlink whose visible text is not the URL (e.g. "SF case")
+        // keeps the URL only in its link mark. Append it so checks such as
+        // "Related Links must contain a URL" can still see it.
+        const href = (node.marks || []).find((m) => m.type === 'link')?.attrs?.href;
+        if (href && !text.includes(href)) append(` (${href})`);
+        return;
+      }
+
+      // Smart links: Jira turns a pasted URL into one of these card nodes.
+      // They have no text content, only attrs.url, so without this case the
+      // URL would disappear from the flattened text.
+      case 'inlineCard':
+      case 'blockCard':
+      case 'embedCard': {
+        if (node.attrs?.url) append(node.attrs.url);
+        if (node.type !== 'inlineCard') append('\n');
         return;
       }
 

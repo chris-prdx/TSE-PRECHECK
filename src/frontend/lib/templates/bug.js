@@ -33,11 +33,8 @@ export default {
     },
   ],
 
-  rules: [
-    {
-      check: section =>
-        /https?:\/\/\S+/.test(section['Related Links'] || ''),
-      message: 'Related Links must contain at least one valid URL',
-    },
-  ],
+  // The "Related Links must contain a URL" check lives in validate.js, which
+  // only runs it when the section is filled in, so a blank section reports
+  // one blocker instead of two.
+  rules: [],
 };
