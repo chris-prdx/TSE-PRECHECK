@@ -13,6 +13,22 @@ function extractUrls(text) {
   return matches ? matches.map(m => m.replace(/[),.]+$/, '')) : [];
 }
 
+// True when the steps are written as more than one step, in any of the
+// formats TSEs use:
+//   numbered   "1. Open", "1.Open", "1) Open"
+//   bulleted   "- Open", "* Open", "• Open"
+//   a chain    "Open the candidate > click Add > see the error"
+//   one step per line, at least 2 lines
+// Only a single sentence with no separators gets a warning.
+function hasSeparateSteps(text) {
+  const s = String(text || '');
+  if (/^\s*\d+[.)]\s*\S/m.test(s)) return true;
+  if (/^\s*[-*\u2022]\s+\S/m.test(s)) return true;
+  if ((s.match(/\s(?:>|->|\u2192)\s/g) || []).length >= 2) return true;
+  const lines = s.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length >= 2;
+}
+
 export function validateSections(sections, template) {
 
   const errors = [];
@@ -59,11 +75,11 @@ export function validateSections(sections, template) {
     }
   }
 
-  // Steps have no numbering
+  // Steps don't look like separate steps
   if (!isBlank(sections['Steps to Reproduce'])) {
-    // Accepts "1. Step", "1.Step" and "1) Step".
-    const hasNumberedStep = /^\s*\d+[.)]\s*\S/m.test(sections['Steps to Reproduce']);
-    if (!hasNumberedStep) warnings.push('Steps to Reproduce does not appear to include numbered steps');
+    if (!hasSeparateSteps(sections['Steps to Reproduce'])) {
+      warnings.push('Steps to Reproduce does not appear to list separate steps');
+    }
   }
 
   // Expected == Actual
