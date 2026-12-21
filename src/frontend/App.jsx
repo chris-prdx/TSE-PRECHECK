@@ -13,7 +13,7 @@ import { requestJira } from '@forge/bridge';
 
 // All of the intake-check logic lives in plain JavaScript modules that run
 // locally inside the UI Kit frontend (the user's browser)
-import { getTemplateForIssueType } from './lib/templates';
+import { getTemplateForDescription } from './lib/templates';
 import { flattenAdf } from './lib/flatten';
 import { parseSections } from './lib/parse';
 import { validateSections } from './lib/validate';
@@ -56,13 +56,13 @@ const App = () => {
 
       const issue = await response.json();
 
-      // 2) Pick the template, flatten the description ADF to text, parse it into
-      //    sections, and validate it
-      const issueTypeName = issue.fields?.issuetype?.name || 'Bug';
-      const template = getTemplateForIssueType(issueTypeName);
+      // 2) Flatten the description ADF to text, pick the template from the
+      //    description form used (Bug, Integration or Browser Extension),
+      //    parse it into sections, and validate it
       const nodes = issue.fields?.description?.content || [];
 
       const flatText = flattenAdf(nodes);
+      const template = getTemplateForDescription(flatText);
       const sections = parseSections(flatText, template.fields);
       const { errors, warnings } = validateSections(sections, template);
 

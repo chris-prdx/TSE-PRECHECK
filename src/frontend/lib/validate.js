@@ -62,11 +62,11 @@ export function validateSections(sections, template) {
     if (!ok) warnings.push(rule.message || 'Warning rule triggered');
   }
 
-  // 5) Related Links: a URL or a written note (for example "video attached",
-  //    or candidate names) both count. Blank, or only "n/a", is a
-  //    recommendation, never a blocker.
-  if (isBlank(sections['Related Links'])) {
-    warnings.push('Related Links is empty. Add a link (candidate, CEM, SF case) or a note on where to find the example');
+  // 5) Recommended fields (non-blocking when blank)
+  for (const field of template.recommended || []) {
+    if (isBlank(sections[field])) {
+      warnings.push(`${field} is empty. Add a link or a note on where to find the example`);
+    }
   }
 
   // Steps don't look like separate steps

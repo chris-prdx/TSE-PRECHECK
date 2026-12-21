@@ -1,5 +1,6 @@
+// The standard CS Bug description form.
 export default {
-  issueType: 'Bug',
+  name: 'Bug',
 
   fields: [
     'Full CEM Account Name',
@@ -17,10 +18,12 @@ export default {
     'Steps to Reproduce',
     'Expected Result',
     'Actual Result',
-    // Related Links is not required: validate.js gives a recommendation
-    // when it is blank, and accepts either a URL or a written note.
     'Was this ever working before in this account',
   ],
+
+  // Recommended fields: blank gives a recommendation, never a blocker.
+  // A URL or a written note (e.g. "video attached") both count as filled in.
+  recommended: ['Related Links'],
 
   conditionalRequired: [
     {
