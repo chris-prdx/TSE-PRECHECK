@@ -13,16 +13,16 @@ import { requestJira } from '@forge/bridge';
 
 // All of the intake-check logic lives in plain JavaScript modules that run
 // locally inside the UI Kit frontend (the user's browser)
-import { getTemplateForIssueType } from './lib/templates';
+import { getTemplateForDescription } from './lib/templates';
 import { flattenAdf } from './lib/flatten';
 import { parseSections } from './lib/parse';
 import { validateSections } from './lib/validate';
 import { buildComment, pushComment } from './lib/comment';
-import { RUN_LABELS, applyRunLabel } from './lib/label';
+import { applyResultLabels } from './lib/label';
 
 // Testing flag. While true, the check does not post a comment to the ticket;
 // instead the comment it would have posted is rendered in the panel so you can review it.
-// (Run-outcome labels are still applied either way.)
+// (Labels, including tse-precheck-passed, are still applied either way.)
 const PREVIEW_ONLY = true;
 
 const App = () => {
@@ -56,13 +56,13 @@ const App = () => {
 
       const issue = await response.json();
 
-      // 2) Pick the template, flatten the description ADF to text, parse it into
-      //    sections, and validate it
-      const issueTypeName = issue.fields?.issuetype?.name || 'Bug';
-      const template = getTemplateForIssueType(issueTypeName);
+      // 2) Flatten the description ADF to text, pick the template from the
+      //    description form used (Bug, Integration or Browser Extension),
+      //    parse it into sections, and validate it
       const nodes = issue.fields?.description?.content || [];
 
       const flatText = flattenAdf(nodes);
+      const template = getTemplateForDescription(flatText);
       const sections = parseSections(flatText, template.fields);
       const { errors, warnings } = validateSections(sections, template);
 
@@ -74,8 +74,10 @@ const App = () => {
         await pushComment(comment, issueKey);
       }
 
-      // 4) Label the issue to record that the app ran to completion. 
-      await applyRunLabel(issueKey, RUN_LABELS.SUCCESS);
+      // 4) Label the issue: record that the app ran to completion, and add or
+      //    remove tse-precheck-passed so it always matches this latest result.
+      //    The TSE Assist automation relies on that label being accurate.
+      await applyResultLabels(issueKey, { runOk: true, passed: errors.length === 0 });
 
       setResult({ errors, warnings });
       setStatus('done');
@@ -84,8 +86,11 @@ const App = () => {
       setErrorMessage(err.message || 'Something went wrong running the triage.');
       if (issueKey) {
         try {
-          await applyRunLabel(issueKey, RUN_LABELS.FAILED);
+          // runOk: false leaves tse-precheck-passed untouched, because the
+          // description was never checked on this run.
+          await applyResultLabels(issueKey, { runOk: false });
         } catch (labelErr) {
+          // Best effort: the error above is already shown in the panel.
         }
       }
     }

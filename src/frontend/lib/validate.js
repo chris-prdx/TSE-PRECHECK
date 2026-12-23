@@ -8,9 +8,20 @@ function isBlank(val) {
   return emptyTokens.has(s.toLowerCase());
 }
 
-function extractUrls(text) {
-  const matches = String(text || '').match(/https?:\/\/\S+/g);
-  return matches ? matches.map(m => m.replace(/[),.]+$/, '')) : [];
+// True when the steps are written as more than one step, in any of the
+// formats TSEs use:
+//   numbered   "1. Open", "1.Open", "1) Open"
+//   bulleted   "- Open", "* Open", "• Open"
+//   a chain    "Open the candidate > click Add > see the error"
+//   one step per line, at least 2 lines
+// Only a single sentence with no separators gets a warning.
+function hasSeparateSteps(text) {
+  const s = String(text || '');
+  if (/^\s*\d+[.)]\s*\S/m.test(s)) return true;
+  if (/^\s*[-*\u2022]\s+\S/m.test(s)) return true;
+  if ((s.match(/\s(?:>|->|\u2192)\s/g) || []).length >= 2) return true;
+  const lines = s.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length >= 2;
 }
 
 export function validateSections(sections, template) {
@@ -51,18 +62,18 @@ export function validateSections(sections, template) {
     if (!ok) warnings.push(rule.message || 'Warning rule triggered');
   }
 
-  // 5) URL validation or common checks
-  if (!isBlank(sections['Related Links'])) {
-    const urls = extractUrls(sections['Related Links']);
-    if (!urls.length) {
-      errors.push('Related Links must contain at least one valid URL');
+  // 5) Recommended fields (non-blocking when blank)
+  for (const field of template.recommended || []) {
+    if (isBlank(sections[field])) {
+      warnings.push(`${field} is empty. Add a link or a note on where to find the example`);
     }
   }
 
-  // Steps have no numbering
+  // Steps don't look like separate steps
   if (!isBlank(sections['Steps to Reproduce'])) {
-    const hasNumberedStep = /^\s*\d+\.\s+/m.test(sections['Steps to Reproduce']);
-    if (!hasNumberedStep) warnings.push('Steps to Reproduce does not appear to include numbered steps');
+    if (!hasSeparateSteps(sections['Steps to Reproduce'])) {
+      warnings.push('Steps to Reproduce does not appear to list separate steps');
+    }
   }
 
   // Expected == Actual
